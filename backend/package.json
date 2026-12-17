@@ -10,8 +10,8 @@
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
-  "description": "",
+  "license": "MIT",
+  "description": "Express API and nightly analytics job for the feedback system.",
   "dependencies": {
     "bcrypt": "^5.1.1",
     "cors": "^2.8.5",
