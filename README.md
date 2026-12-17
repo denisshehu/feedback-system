@@ -134,7 +134,7 @@ Frontend (`frontend/.env`):
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
     Browser[React frontend] -->|REST and JWT| API[Express API]
     API --> DB[(MongoDB)]
     ETL[Nightly ETL job] -->|feedback in, analytics out| DB
