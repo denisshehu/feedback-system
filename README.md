@@ -70,7 +70,7 @@ Docker runs the database, MongoDB 7.
    npm run seed --prefix backend
    ```
 
-   This deletes everything in the database first.
+   This deletes everything in the database first. Then it adds 8 services, 7 users and three weeks of feedback.
 
 ## Usage
 
@@ -100,7 +100,9 @@ Open <http://localhost:3000> and sign in with one of the demo accounts:
 | Admin | `admin@demo.com` | `Admin123!` |
 | Customer | `customer@demo.com` | `Customer123!` |
 
-New accounts are always customer accounts. The dashboard is updated when the backend starts and then once a day, so new feedback doesn't show up there right away. Services can only be added and deleted through the [API](#api).
+New accounts are always customer accounts, and their passwords need at least eight characters with a lowercase letter, an uppercase letter, a number and a symbol.
+
+The dashboard is updated when the backend starts and then once a day, so new feedback doesn't show up there right away. Services can only be added and deleted through the [API](#api).
 
 This is a coding challenge and not a production app. I know about these limitations:
 
@@ -161,17 +163,17 @@ All routes except the first two need the token that signing up or signing in ret
 
 | Method and path | Access | Description |
 |---|---|---|
-| `POST /api/users/signup` | Everyone | Create a customer account |
-| `POST /api/users/signin` | Everyone | Sign in |
+| `POST /api/users/signup` | Everyone | Create a customer account from `name`, `email` and `password` |
+| `POST /api/users/signin` | Everyone | Sign in with `email` and `password` |
 | `GET /api/users` | Admins | List all users |
 | `DELETE /api/users/:id` | Admins | Delete a user |
 | `GET /api/services` | Signed-in users | List all services |
-| `POST /api/services` | Admins | Add a service |
+| `POST /api/services` | Admins | Add a service with `name` and `category` |
 | `DELETE /api/services/:id` | Admins | Delete a service |
 | `GET /api/feedbacks` | Signed-in users | List your own feedback or everyone's as an admin |
 | `GET /api/feedbacks/:id` | Author and admins | Get one feedback entry |
-| `POST /api/feedbacks` | Signed-in users | Submit feedback |
-| `PATCH /api/feedbacks/:id` | Author and admins | Change the rating and comments |
+| `POST /api/feedbacks` | Signed-in users | Submit feedback with `service_id`, `rating` and `comments` |
+| `PATCH /api/feedbacks/:id` | Author and admins | Change `rating` and `comments` |
 | `DELETE /api/feedbacks/:id` | Author and admins | Delete a feedback entry |
 | `GET /api/analytics` | Signed-in users | Get the figures for the dashboard |
 
