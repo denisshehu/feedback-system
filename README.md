@@ -2,7 +2,7 @@
 
 [![Project Status: Inactive – The project has reached a stable, usable state but is no longer being actively developed; support/maintenance will be provided as time allows.](https://www.repostatus.org/badges/latest/inactive.svg)](https://www.repostatus.org/#inactive)
 
-A web app where customers rate the services they use and admins follow the results on a dashboard.
+A web app where customers rate the services they use, and admins follow the results on a dashboard.
 
 Customers choose a service, give it one to five stars and leave a comment. They can edit or delete their own feedback later. Admins see the five highest-rated services, the average rating of every service and the number of submissions per day, and they can download all feedback as a CSV file. A scheduled job in the backend prepares the figures for the dashboard.
 
@@ -64,13 +64,15 @@ Docker runs the database, MongoDB 7.
    docker compose up -d
    ```
 
+   It uses port 27017, so stop any other MongoDB server on that port first.
+
 5. Add the demo data:
 
    ```bash
    npm run seed --prefix backend
    ```
 
-   This deletes everything in the database first. Then it adds 8 services, 7 users and three weeks of feedback.
+   This deletes everything in the database first. Then it adds eight services, seven users and three weeks of feedback.
 
 ## Usage
 
@@ -102,13 +104,13 @@ Open <http://localhost:3000> and sign in with one of the demo accounts:
 
 New accounts are always customer accounts, and their passwords need at least eight characters with a lowercase letter, an uppercase letter, a number and a symbol.
 
-The dashboard is updated when the backend starts and then once a day, so new feedback doesn't show up there right away. Services can only be added and deleted through the [API](#api).
+The dashboard is updated when the backend starts and then once a day, so new feedback doesn't show up there right away. Services and users can only be managed through the [API](#api).
 
 This is a coding challenge and not a production app. I know about these limitations:
 
-- A session expires after an hour without a message, and the pages stay empty until you sign out and in again.
+- A session expires an hour after you sign in, but the app doesn't sign you out. Nothing loads or saves until you sign out and sign in again.
 - The forms show no error if the backend can't be reached.
-- The stars and the edit and delete icons only work with a mouse.
+- The stars and the edit and delete icons can't be used with a keyboard.
 - The API accepts feedback for services that don't exist, and it answers an invalid rating with a 500 error instead of a 400.
 - Customers can read the dashboard's figures through the API.
 - The frontend is built with Create React App, which is no longer maintained.
@@ -127,7 +129,7 @@ This is a coding challenge and not a production app. I know about these limitati
 
 ## Configuration
 
-All variables are required. The defaults are the values in the `.env.example` files.
+The code has no fallback values, so set all the variables. The defaults below come from the `.env.example` files.
 
 The backend reads these from `backend/.env`:
 
@@ -136,7 +138,7 @@ The backend reads these from `backend/.env`:
 | `PORT` | `4000` | Port of the API |
 | `MONGO_URI` | `mongodb://localhost:27017/feedback-system` | Address of the MongoDB database |
 | `SECRET` | `your-secret` | Key that signs the JSON Web Tokens |
-| `UPDATE_TIME` | `0 2 * * *` | Time of the analytics update as a cron expression |
+| `UPDATE_TIME` | `0 2 * * *` | Schedule of the analytics update as a cron expression |
 
 The frontend reads this from `frontend/.env` when it starts:
 
@@ -153,7 +155,7 @@ flowchart LR
     D[Analytics job] <--> C
 ```
 
-The React app runs in the browser and gets all its data from the Express API. After signing in, it sends a JSON Web Token with every request. The API uses it to find out who's asking: customers only reach their own feedback, while admins reach everyone's and also manage users and services.
+The React app runs in the browser and gets all its data from the Express API. After you sign in, it sends a JSON Web Token with every request. The API uses it to find out who's asking: customers only reach their own feedback, while admins reach everyone's and also manage users and services.
 
 The analytics job runs inside the backend, once at startup and then on the schedule in `UPDATE_TIME`. It's a small ETL pipeline. It reads the services and the feedback from MongoDB, calculates the average rating of each service and the number of submissions per day, and replaces the stored analytics with the result. The dashboard only reads that result, so it doesn't have to go through all the feedback each time it opens.
 
@@ -163,19 +165,19 @@ All routes except the first two need the token that signing up or signing in ret
 
 | Method and path | Access | Description |
 |---|---|---|
-| `POST /api/users/signup` | Everyone | Create a customer account from `name`, `email` and `password` |
-| `POST /api/users/signin` | Everyone | Sign in with `email` and `password` |
+| `POST /api/users/signup` | Everyone | Create a customer account from `name`, `email` and `password`. |
+| `POST /api/users/signin` | Everyone | Sign in with `email` and `password`. |
 | `GET /api/users` | Admins | List all users |
 | `DELETE /api/users/:id` | Admins | Delete a user |
 | `GET /api/services` | Signed-in users | List all services |
-| `POST /api/services` | Admins | Add a service with `name` and `category` |
+| `POST /api/services` | Admins | Add a service with `name` and `category`. |
 | `DELETE /api/services/:id` | Admins | Delete a service |
-| `GET /api/feedbacks` | Signed-in users | List your own feedback or everyone's as an admin |
-| `GET /api/feedbacks/:id` | Author and admins | Get one feedback entry |
-| `POST /api/feedbacks` | Signed-in users | Submit feedback with `service_id`, `rating` and `comments` |
-| `PATCH /api/feedbacks/:id` | Author and admins | Change `rating` and `comments` |
-| `DELETE /api/feedbacks/:id` | Author and admins | Delete a feedback entry |
-| `GET /api/analytics` | Signed-in users | Get the figures for the dashboard |
+| `GET /api/feedbacks` | Signed-in users | List your own feedback, or everyone's if you're an admin. |
+| `GET /api/feedbacks/:id` | Author and admins | Get one feedback entry. |
+| `POST /api/feedbacks` | Signed-in users | Submit feedback with `service_id`, `rating` and `comments`. |
+| `PATCH /api/feedbacks/:id` | Author and admins | Replace the `rating` and `comments` of a feedback entry. |
+| `DELETE /api/feedbacks/:id` | Author and admins | Delete a feedback entry. |
+| `GET /api/analytics` | Signed-in users | Get the figures for the dashboard. |
 
 ## Contributing
 
