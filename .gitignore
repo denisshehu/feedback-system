@@ -1,0 +1,23 @@
+# dependencies
+node_modules/
+
+# environment variables
+.env
+.env.*
+!.env.example
+
+# production
+build/
+
+# testing
+coverage/
+
+# logs
+logs/
+*.log
+
+# editors and operating systems
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
