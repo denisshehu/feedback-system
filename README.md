@@ -173,7 +173,7 @@ This is a coding challenge, not a production system. The main gaps I'm aware of 
 - There are no automated tests.
 - The API checks its input only partly. Feedback can refer to a service that doesn't exist, and invalid feedback returns status 500 instead of 400.
 - Customers can read the analytics through the API, although only admins see the dashboard.
-- Sessions end an hour after signing in. The app doesn't say so, and pages stop loading data until you sign out and in again.
+- Sessions end an hour after signing in. The app doesn't sign you out, but pages stop loading data until you sign out and in again.
 - Services can be added and deleted only through the API.
 - The rating stars and the edit and delete icons don't work with a keyboard.
 - Some dependencies are outdated, including Create React App, which is deprecated.
