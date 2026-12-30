@@ -2,7 +2,7 @@
 
 [![Project Status: Inactive – The project has reached a stable, usable state but is no longer being actively developed; support/maintenance will be provided as time allows.](https://www.repostatus.org/badges/latest/inactive.svg)](https://www.repostatus.org/#inactive)
 
-A web app where customers rate the services they use and admins see which ones do best.
+A web app where customers rate the services they use and admins see which ones are rated highest.
 
 Customers sign up, pick a service, give it one to five stars and add a comment. They can edit or delete their feedback later. Admins get a dashboard with the five highest-rated services, the average rating of every service and the number of submissions per day. They can also download all feedback as a CSV file.
 
@@ -35,7 +35,7 @@ The frontend uses React and Chart.js, and the backend uses Node.js, Express and 
 - [Node.js](https://nodejs.org/) 20 or later
 - [Docker](https://www.docker.com/) with Docker Compose 2 or later
 
-Docker only runs the database. If you already have a MongoDB server, you can use that instead and set its address in `backend/.env`.
+Docker is only needed for the database. If you already have a MongoDB server, you can use that instead and set its address in `backend/.env`.
 
 ### Steps
 
@@ -70,7 +70,7 @@ Docker only runs the database. If you already have a MongoDB server, you can use
 
    It has no password and can be reached from your local network, so don't store real data in it.
 
-5. Add the demo accounts and sample feedback:
+5. Add the demo accounts, eight services and three weeks of sample feedback:
 
    ```bash
    npm run seed --prefix backend
@@ -92,14 +92,14 @@ Then start the frontend in a second terminal:
 npm start --prefix frontend
 ```
 
-Open <http://localhost:3000> and sign in with one of the demo accounts, or create your own customer account.
+Open <http://localhost:3000> and sign in with one of the demo accounts, or create your own account. New accounts are always customer accounts.
 
 | Role | Email | Password |
 |---|---|---|
 | Admin | `admin@demo.com` | `Admin123!` |
 | Customer | `customer@demo.com` | `Customer123!` |
 
-The dashboard is updated when the backend starts and then once a day, so new feedback doesn't show up there right away. The CSV file contains the feedback itself rather than the calculated figures.
+The dashboard is updated when the backend starts and then every day at 02:00 with the example configuration, so new feedback doesn't show up there right away. The CSV file contains the feedback itself rather than the calculated figures.
 
 <table align="center">
   <tr>
@@ -107,8 +107,8 @@ The dashboard is updated when the backend starts and then once a day, so new fee
     <td align="center" width="50%"><img src="docs/screenshots/customer-feedbacks.png" alt="A customer's feedback on four services, with star ratings, comments and dates" width="100%"><br>Customer feedback</td>
   </tr>
   <tr>
-    <td align="center" width="50%"><img src="docs/screenshots/submit-feedback.png" alt="Form for new feedback with a service, a star rating and a comment" width="100%"><br>New feedback</td>
-    <td align="center" width="50%"><img src="docs/screenshots/update-feedback.png" alt="Form for changing the rating and comment of existing feedback" width="100%"><br>Feedback update</td>
+    <td align="center" width="50%"><img src="docs/screenshots/submit-feedback.png" alt="New feedback form with a service, a star rating and a comment" width="100%"><br>New feedback</td>
+    <td align="center" width="50%"><img src="docs/screenshots/update-feedback.png" alt="Form for changing the rating and comment of existing feedback" width="100%"><br>Edit feedback</td>
   </tr>
 </table>
 
@@ -142,9 +142,9 @@ flowchart LR
     E --> B
 ```
 
-The React app gets all its data from the Express API. Signing in returns a token that is valid for one hour, and the app sends it with every request. The API uses it to look up the user's role: customers can only reach their own feedback, while admins can reach everyone's.
+The React app gets all its data from the Express API. Signing up or signing in returns a token that is valid for one hour, and the app sends it with every request. The API uses it to look up the user's role: customers can only access their own feedback, while admins can access everyone's.
 
-The scheduled job runs inside the backend process. It reads all services and feedback from MongoDB, calculates the average rating of each service and counts the submissions of each day, including days without any. The results replace the previous ones in a separate collection, so the dashboard only has to load a single document. The code is in `backend/etl/`, with one file per stage.
+The scheduled job runs inside the backend process. It reads all services and feedback from MongoDB, calculates the average rating of each service and counts the submissions per day, including days with none. The results replace the previous ones in a separate collection, so the dashboard only has to load a single document. The code is in `backend/etl/`, with one file per stage.
 
 ## API
 
@@ -173,7 +173,7 @@ This is a coding challenge, not a production system. The main gaps I'm aware of 
 - There are no automated tests.
 - The API checks its input only partly. Feedback can refer to a service that doesn't exist, and invalid feedback returns status 500 instead of 400.
 - Customers can read the analytics through the API, although only admins see the dashboard.
-- Sessions end after an hour without a message, and pages stop loading data until you sign out and in again.
+- Sessions end an hour after signing in. The app doesn't say so, and pages stop loading data until you sign out and in again.
 - Services can be added and deleted only through the API.
 - The rating stars and the edit and delete icons don't work with a keyboard.
 - Some dependencies are outdated, including Create React App, which is deprecated.
