@@ -134,6 +134,7 @@ Both `.env.example` files contain values that work for a local setup. If you cha
 ## How it works
 
 ```mermaid
+%%{init: {"flowchart": {"diagramPadding": 48}}}%%
 flowchart LR
     A[React app] -->|HTTP| B[Express API]
     B --> C[(Users, services, feedback)]
