@@ -1,258 +1,187 @@
-# Feedback system
+# Feedback System
 
-![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white)
-![Node.js](https://img.shields.io/badge/Node.js-18%2B-5FA04E?logo=nodedotjs&logoColor=white)
-![Express](https://img.shields.io/badge/Express-4-000000?logo=express&logoColor=white)
-![MongoDB](https://img.shields.io/badge/MongoDB-7-47A248?logo=mongodb&logoColor=white)
-![Chart.js](https://img.shields.io/badge/Chart.js-4-FF6384?logo=chartdotjs&logoColor=white)
-![License](https://img.shields.io/badge/license-MIT-blue)
+[![Project Status: Inactive – The project has reached a stable, usable state but is no longer being actively developed; support/maintenance will be provided as time allows.](https://www.repostatus.org/badges/latest/inactive.svg)](https://www.repostatus.org/#inactive)
 
-A full-stack web app where customers rate and review the services a company offers, and admins follow the results on a dashboard with charts and a CSV export. I built it with React, Node.js, Express and MongoDB as the coding challenge for my internship application.
+A web app where customers rate the services they use and admins see which ones do best.
 
-![Admin dashboard](docs/screenshots/admin-dashboard.png)
+Customers sign up, pick a service, give it one to five stars and add a comment. They can edit or delete their feedback later. Admins get a dashboard with the five highest-rated services, the average rating of every service and the number of submissions per day. They can also download all feedback as a CSV file.
 
-## Contents
+The dashboard doesn't query the raw feedback. A scheduled job reads it, calculates the averages and daily counts, and stores the results separately. This is a small extract, transform and load (ETL) pipeline.
 
-- [Features](#features)
-- [Screenshots](#screenshots)
-- [Tech stack](#tech-stack)
+I built it as a coding challenge when I applied for an internship at [Ritech International AG](https://www.ritech.co/).
+
+The frontend uses React and Chart.js, and the backend uses Node.js, Express and MongoDB, with JSON Web Tokens for authentication.
+
+<p align="center">
+  <img src="docs/screenshots/admin-dashboard.png" alt="Admin dashboard with the five highest-rated services, a bar chart of average ratings and a line chart of submissions per day" width="800">
+</p>
+
+## Table of Contents
+
+- [Install](#install)
+- [Usage](#usage)
+- [Configuration](#configuration)
 - [How it works](#how-it-works)
-- [Getting started](#getting-started)
-- [Environment variables](#environment-variables)
-- [API reference](#api-reference)
-- [Project structure](#project-structure)
+- [API](#api)
+- [Known limitations](#known-limitations)
+- [Contributing](#contributing)
 - [License](#license)
 
-## Features
+## Install
 
-Customers can:
+### Dependencies
 
-- sign up and sign in
-- submit feedback for a service, with a rating from 1 to 5 stars and a comment
-- see all their feedback, newest first, with the date it was submitted and last updated
-- update the rating and comment of a feedback, or delete it
+- [Git](https://git-scm.com/)
+- [Node.js](https://nodejs.org/) 20 or later
+- [Docker](https://www.docker.com/) with Docker Compose 2 or later
 
-Admins can:
+Docker only runs the database. If you already have a MongoDB server, you can use that instead and set its address in `backend/.env`.
 
-- see the five highest-rated services
-- compare the average rating of every service in a bar chart
-- follow the number of submissions per day in a line chart
-- download every feedback as a CSV file
+### Steps
 
-Behind the scenes, passwords are hashed with bcrypt, every API request is authenticated with a JSON Web Token, and the backend checks the user's role and ownership before it returns or changes any data.
+1. Clone the repository:
 
-## Screenshots
+   ```bash
+   git clone https://github.com/denisshehu/feedback-system.git
+   cd feedback-system
+   ```
 
-| Sign in | Your feedback |
-| --- | --- |
-| ![Sign in page](docs/screenshots/sign-in.png) | ![Customer's feedback list](docs/screenshots/customer-feedbacks.png) |
+2. Install the dependencies:
 
-| Submit a feedback | Update a feedback |
-| --- | --- |
-| ![Submit feedback form](docs/screenshots/submit-feedback.png) | ![Update feedback form](docs/screenshots/update-feedback.png) |
+   ```bash
+   npm ci --prefix backend
+   npm ci --prefix frontend
+   ```
 
-## Tech stack
+3. Create the configuration files:
 
-| Layer | Technologies |
-| --- | --- |
-| Frontend | React 18, React Router 7, Context API with `useReducer`, Axios, Chart.js, Papa Parse |
-| Backend | Node.js, Express 4, Mongoose 8, JSON Web Tokens, bcrypt, validator, node-cron |
-| Database | MongoDB 7, run locally with Docker Compose |
+   ```bash
+   cp backend/.env.example backend/.env
+   cp frontend/.env.example frontend/.env
+   ```
 
-## How it works
+   Then replace the value of `SECRET` in `backend/.env` with a long random one.
 
-The React app talks to an Express REST API, which stores everything in MongoDB through Mongoose. The dashboard doesn't compute its numbers on every request. Instead, a small ETL job extracts the services and feedback, works out the average rating per service and the number of submissions per day, and loads the result into an `analytics` collection. The job runs when the server starts and then on the schedule set in `UPDATE_TIME` (every night at 02:00 by default), so new feedback shows up on the dashboard after the next run.
+4. Start the database:
 
-```mermaid
-flowchart TB
-    ui["React app<br/>localhost:3000"]
+   ```bash
+   docker compose up -d
+   ```
 
-    subgraph backend ["Backend · localhost:4000"]
-        api["REST API"]
-        etl["Analytics ETL<br/>node-cron"]
-    end
+   It has no password and can be reached from your local network, so don't store real data in it.
 
-    db[("MongoDB<br/>localhost:27017")]
+5. Add the demo accounts and sample feedback:
 
-    ui -- "HTTP + JWT" --> api
-    api -- "Mongoose" --> db
-    etl -- "reads feedbacks,<br/>writes analytics" --> db
-```
+   ```bash
+   npm run seed --prefix backend
+   ```
 
-### Authentication and roles
+   This first deletes all users, services, feedback and analytics in the database.
 
-Signing up or signing in returns a token that is valid for one hour. The frontend keeps it in local storage and sends it as a `Bearer` token with every request. There are two roles: `customer` and `admin`. Signing up always creates a customer, and the admin account is created by the seed script. Each role only sees its own pages, so customers are sent to their feedback and admins to the dashboard. The API enforces the same rules: customers can only read and change their own feedback, while admins can see all of it and manage services and users.
+## Usage
 
-### Data model
-
-```mermaid
-erDiagram
-    USER ||--o{ FEEDBACK : submits
-    SERVICE ||--o{ FEEDBACK : receives
-
-    USER {
-        ObjectId _id PK
-        string name
-        string email "unique"
-        string password "bcrypt hash"
-        string role "customer or admin"
-    }
-
-    SERVICE {
-        ObjectId _id PK
-        string name
-        string category
-        date createdAt
-        date updatedAt
-    }
-
-    FEEDBACK {
-        ObjectId _id PK
-        string user_id FK
-        string service_id FK
-        number rating "1 to 5"
-        string comments
-        date createdAt
-        date updatedAt
-    }
-
-    ANALYTICS {
-        array average_ratings "service_name, average_rating"
-        array submission_trend "date, submission_count"
-    }
-```
-
-## Getting started
-
-### Prerequisites
-
-- [Node.js](https://nodejs.org/) 18 or newer, with npm
-- [Docker](https://www.docker.com/) to run MongoDB, or any other MongoDB instance such as [MongoDB Atlas](https://www.mongodb.com/atlas)
-
-### 1. Clone the repo and start MongoDB
+Start the backend:
 
 ```bash
-git clone https://github.com/denisshehu/feedback-system.git
-cd feedback-system
-docker compose up -d
+npm start --prefix backend
 ```
 
-This starts MongoDB 7 on port 27017 and keeps its data in a Docker volume. If you use your own MongoDB instead, skip `docker compose` and set `MONGO_URI` in the next step.
-
-### 2. Start the backend
+Then start the frontend in a second terminal:
 
 ```bash
-cd backend
-cp .env.example .env
-npm install
-npm run seed
-npm run dev
+npm start --prefix frontend
 ```
 
-Set `SECRET` in `.env` to a long random string before you start. The seed script resets the database and fills it with demo data: 8 services, 7 users and three weeks of feedback, so the dashboard has something to show right away. The API then runs on [localhost:4000](http://localhost:4000).
-
-### 3. Start the frontend
-
-In a second terminal, from the root of the repo:
-
-```bash
-cd frontend
-cp .env.example .env
-npm install
-npm start
-```
-
-The app opens on [localhost:3000](http://localhost:3000).
-
-### Demo accounts
+Open <http://localhost:3000> and sign in with one of the demo accounts, or create your own customer account.
 
 | Role | Email | Password |
-| --- | --- | --- |
+|---|---|---|
 | Admin | `admin@demo.com` | `Admin123!` |
 | Customer | `customer@demo.com` | `Customer123!` |
 
-The seed script also creates five more customers (`ana`, `ben`, `clara`, `david` and `elena`, all `@demo.com`) with the password `Customer123!`. You can also sign up with your own account, which will be a customer. Passwords need at least eight characters, with a lowercase letter, an uppercase letter, a number and a special character.
+The dashboard is updated when the backend starts and then once a day, so new feedback doesn't show up there right away. The CSV file contains the feedback itself rather than the calculated figures.
 
-### Scripts
+<table align="center">
+  <tr>
+    <td align="center" width="50%"><img src="docs/screenshots/sign-in.png" alt="Sign-in page with fields for email and password" width="100%"><br>Sign-in</td>
+    <td align="center" width="50%"><img src="docs/screenshots/customer-feedbacks.png" alt="A customer's feedback on four services, with star ratings, comments and dates" width="100%"><br>Customer feedback</td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><img src="docs/screenshots/submit-feedback.png" alt="Form for new feedback with a service, a star rating and a comment" width="100%"><br>New feedback</td>
+    <td align="center" width="50%"><img src="docs/screenshots/update-feedback.png" alt="Form for changing the rating and comment of existing feedback" width="100%"><br>Feedback update</td>
+  </tr>
+</table>
 
-| Folder | Command | What it does |
-| --- | --- | --- |
-| `backend` | `npm run dev` | Starts the API with nodemon, restarting on changes |
-| `backend` | `npm start` | Starts the API with Node |
-| `backend` | `npm run seed` | Resets the database and loads the demo data |
-| `frontend` | `npm start` | Starts the React development server |
-| `frontend` | `npm run build` | Builds the app for production into `frontend/build` |
+## Configuration
 
-## Environment variables
+The backend reads these variables from `backend/.env`:
 
-`backend/.env`
+| Variable | Default | Description |
+|---|---|---|
+| `PORT` | None | Required. Port the API listens on. |
+| `MONGO_URI` | None | Required. Address of the MongoDB database. |
+| `SECRET` | None | Required. Key that signs the authentication tokens. |
+| `UPDATE_TIME` | None | Required. Cron expression that sets when the analytics are updated, in the server's time zone. |
 
-| Variable | Description | Example |
-| --- | --- | --- |
-| `PORT` | Port the API listens on | `4000` |
-| `MONGO_URI` | MongoDB connection string | `mongodb://localhost:27017/feedback-system` |
-| `SECRET` | Key used to sign the JSON Web Tokens | any long random string |
-| `UPDATE_TIME` | Cron expression for when the analytics are recalculated | `0 2 * * *` (every day at 02:00) |
+The frontend reads this variable from `frontend/.env` when it starts or is built:
 
-`frontend/.env`
+| Variable | Default | Description |
+|---|---|---|
+| `REACT_APP_BACKEND_URL` | None | Required. Address of the backend, without a slash at the end. |
 
-| Variable | Description | Example |
-| --- | --- | --- |
-| `REACT_APP_BACKEND_URL` | Base URL of the API | `http://localhost:4000` |
+Both `.env.example` files contain values that work for a local setup. If you change `PORT`, change `REACT_APP_BACKEND_URL` too.
 
-## API reference
+## How it works
 
-All routes start with `/api`. Apart from signing up and signing in, every request needs an `Authorization: Bearer <token>` header.
-
-| Method | Route | Access | Description |
-| --- | --- | --- | --- |
-| `POST` | `/users/signup` | Public | Create a customer account and get a token |
-| `POST` | `/users/signin` | Public | Sign in and get a token |
-| `GET` | `/users` | Admin | List all users, without passwords |
-| `DELETE` | `/users/:id` | Admin | Delete a user |
-| `GET` | `/services` | Signed in | List all services |
-| `POST` | `/services` | Admin | Create a service |
-| `DELETE` | `/services/:id` | Admin | Delete a service |
-| `GET` | `/feedbacks` | Signed in | List feedback: their own for customers, all of it for admins |
-| `GET` | `/feedbacks/:id` | Owner or admin | Get a single feedback |
-| `POST` | `/feedbacks` | Signed in | Submit a feedback |
-| `PATCH` | `/feedbacks/:id` | Owner or admin | Update the rating and comments of a feedback |
-| `DELETE` | `/feedbacks/:id` | Owner or admin | Delete a feedback |
-| `GET` | `/analytics` | Signed in | Get the latest average ratings and submission trend |
-
-For example, to submit a feedback:
-
-```bash
-curl -X POST http://localhost:4000/api/feedbacks \
-  -H "Authorization: Bearer <token>" \
-  -H "Content-Type: application/json" \
-  -d '{"service_id": "<service id>", "rating": 5, "comments": "Great service!"}'
+```mermaid
+flowchart LR
+    A[React app] -->|HTTP| B[Express API]
+    B --> C[(Users, services, feedback)]
+    C -->|extract| D[Scheduled job]
+    D -->|load| E[(Analytics)]
+    E --> B
 ```
 
-## Project structure
+The React app gets all its data from the Express API. Signing in returns a token that is valid for one hour, and the app sends it with every request. The API uses it to look up the user's role: customers can only reach their own feedback, while admins can reach everyone's.
 
-```
-feedback-system/
-├── backend/
-│   ├── controllers/      # request handlers for users, services, feedbacks and analytics
-│   ├── etl/              # extract, transform and load jobs for the dashboard analytics
-│   ├── middleware/       # authentication and admin checks
-│   ├── models/           # Mongoose schemas
-│   ├── routes/           # Express routers
-│   ├── scripts/seed.js   # demo data
-│   └── server.js         # app entry point
-├── frontend/
-│   ├── public/
-│   └── src/
-│       ├── components/   # forms, cards, rating stars, charts and navigation bar
-│       ├── contexts/     # global state with Context and useReducer
-│       ├── hooks/        # hooks to read each context
-│       ├── pages/        # one component per route
-│       └── utils/        # API client and Chart.js setup
-├── docs/screenshots/
-└── docker-compose.yml    # MongoDB
-```
+The scheduled job runs inside the backend process. It reads all services and feedback from MongoDB, calculates the average rating of each service and counts the submissions of each day, including days without any. The results replace the previous ones in a separate collection, so the dashboard only has to load a single document. The code is in `backend/etl/`, with one file per stage.
+
+## API
+
+The API runs at `http://localhost:4000` with the example configuration, and it sends and receives JSON. Signing up or signing in returns a token. All other routes need it in the header `Authorization: Bearer <token>`.
+
+| Method and path | Access | Description |
+|---|---|---|
+| `POST /api/users/signup` | Public | Creates a customer account from `name`, `email` and `password`. |
+| `POST /api/users/signin` | Public | Signs a user in with `email` and `password`. |
+| `GET /api/users` | Admin | Lists all users without their passwords. |
+| `DELETE /api/users/:id` | Admin | Deletes a user. |
+| `GET /api/services` | Signed in | Lists all services. |
+| `POST /api/services` | Admin | Adds a service with a `name` and a `category`. |
+| `DELETE /api/services/:id` | Admin | Deletes a service. |
+| `GET /api/feedbacks` | Signed in | Lists the user's own feedback, or everyone's for admins. |
+| `GET /api/feedbacks/:id` | Owner or admin | Returns one feedback entry. |
+| `POST /api/feedbacks` | Signed in | Adds feedback with a `service_id`, a `rating` from 1 to 5 and `comments`. |
+| `PATCH /api/feedbacks/:id` | Owner or admin | Changes the `rating` and `comments` of a feedback entry. |
+| `DELETE /api/feedbacks/:id` | Owner or admin | Deletes a feedback entry. |
+| `GET /api/analytics` | Signed in | Returns the average ratings and the submissions per day. |
+
+## Known limitations
+
+This is a coding challenge, not a production system. The main gaps I'm aware of are:
+
+- There are no automated tests.
+- The API checks its input only partly. Feedback can refer to a service that doesn't exist, and invalid feedback returns status 500 instead of 400.
+- Customers can read the analytics through the API, although only admins see the dashboard.
+- Sessions end after an hour without a message, and pages stop loading data until you sign out and in again.
+- Services can be added and deleted only through the API.
+- The rating stars and the edit and delete icons don't work with a keyboard.
+- Some dependencies are outdated, including Create React App, which is deprecated.
+
+## Contributing
+
+This project isn't open to contributions, so pull requests aren't accepted. Questions can be asked in the [issue tracker](https://github.com/denisshehu/feedback-system/issues).
 
 ## License
 
-This project is licensed under the [MIT License](LICENSE).
+[MIT](LICENSE) © 2024 Denis Shehu
